@@ -167,6 +167,8 @@ export default function EventExcelManager({
   }
 
   useEffect(() => {
+    // Do not wipe unsaved inline edits/deletions while Admin is actively editing an author row
+    if (editingAuthorId !== null) return;
     // Process registrations into a mutable state, filtering out those who declined
     const processed = registrations
       .filter((reg: any) => reg.optInStatus !== "Declined" && reg.optInStatus !== "Rejected")
@@ -222,8 +224,8 @@ export default function EventExcelManager({
       };
     });
     
-    setAuthors(processed);
-  }, [registrations, platformAuthors]);
+      setAuthors(processed);
+    }, [registrations, platformAuthors, editingAuthorId]);
 
   const handleCellChange = (authorId: string, bookIdx: number, dateStr: string, value: string) => {
     setAuthors(prev => {
@@ -427,11 +429,11 @@ export default function EventExcelManager({
       await axios.post(`${API}/api/admin/events/registration`, payload, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
-      
+
+      await Promise.resolve(onRefresh());
       setEditingAuthorId(null);
       setBookToAddId("");
       toast.success("Author data saved successfully");
-      onRefresh();
     } catch (err) {
       console.error(err);
       toast.error("Failed to save author data");

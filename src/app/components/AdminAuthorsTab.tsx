@@ -968,7 +968,18 @@ export const AdminAuthorsTab = React.memo(({
                     <div className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Organised</div>
                   </td>
                   <td className="p-1 border-[1.5px] border-black text-center font-bold text-paa-navy align-middle">
-                    {author.totalBooks}
+                    <div>{author.totalBooks}</div>
+                    {(() => {
+                      const pendingCount = Math.max(
+                        books.filter(b => b.authorId === author.id && b.status === 'Pending').length,
+                        Array.isArray(author.books) ? author.books.filter((b: any) => b.status === 'Pending').length : 0
+                      );
+                      return pendingCount > 0 ? (
+                        <div className="text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded px-1 py-0.5 mt-0.5 inline-block">
+                          {pendingCount} Pending
+                        </div>
+                      ) : null;
+                    })()}
                   </td>
                   <td className="p-1 border-[1.5px] border-black text-center align-middle">
                     <div className="inline-flex items-center justify-center min-w-[80px] gap-2 flex-wrap">
@@ -976,7 +987,10 @@ export const AdminAuthorsTab = React.memo(({
                         const ed = typeof author.extraData === 'string' ? (() => { try { return JSON.parse(author.extraData); } catch (e) { return {}; } })() : (author.extraData || {});
                         const isReapplied = ed?.isReapplied === true;
                         const hasPending = ed?.hasPendingEdits === true;
-                        const pendingBooksCount = books.filter(b => b.authorId === author.id && b.status === 'Pending').length;
+                        const pendingBooksCount = Math.max(
+                          books.filter(b => b.authorId === author.id && b.status === 'Pending').length,
+                          Array.isArray(author.books) ? author.books.filter((b: any) => b.status === 'Pending').length : 0
+                        );
                         const needsProfileApproval = author.status === 'Pending' || author.status === 'Edited' || isReapplied || hasPending || (author.status === 'Active' && pendingBooksCount > 0) || author.status === 'Added New Book';
 
                         if (author.status === 'Payment Verification' && !author.isArchived) {

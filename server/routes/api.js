@@ -936,13 +936,14 @@ router.put('/api/author/edit-profile-full', verifyToken, upload.any(), async (re
 
       let isEdited = false;
       if (existingBook) {
+        const normStr = (v) => (v === null || v === undefined || String(v).trim() === 'NA' ? '' : String(v).trim());
         const fields = ['title', 'subtitle', 'genre', 'subGenre', 'synopsis', 'purpose', 'language', 'isbn', 'publisher', 'publicationDate', 'edition', 'format', 'printFormat'];
         for (let f of fields) {
-          if ((b[f] || '') !== (existingBook[f] || '')) isEdited = true;
+          if (normStr(b[f]) !== normStr(existingBook[f])) isEdited = true;
         }
-        if ((parseInt(b.pages) || null) !== existingBook.pages) isEdited = true;
-        if ((parseFloat(b.mrp) || 0) !== existingBook.mrp) isEdited = true;
-        if ((parseInt(b.stock) || 0) !== existingBook.stock) isEdited = true;
+        if ((parseInt(b.pages) || null) !== (existingBook.pages || null)) isEdited = true;
+        if ((parseFloat(b.mrp) || 0) !== (existingBook.mrp || 0)) isEdited = true;
+        if ((parseInt(b.stock) || 0) !== (existingBook.stock || 0)) isEdited = true;
         if (covers[i] || (i === 0 && covers[0])) isEdited = true;
         if (backCovers[i] || (i === 0 && backCovers[0])) isEdited = true;
       }
@@ -982,6 +983,7 @@ router.put('/api/author/edit-profile-full', verifyToken, upload.any(), async (re
       }
     }
 
+    invalidateAuthorAndAdminCaches(author.email, true);
     res.json({ success: true });
   } catch (err) {
     console.error(err);
@@ -1178,13 +1180,14 @@ router.put('/api/author/reapply-full', verifyToken, upload.any(), async (req, re
 
       let isEdited = false;
       if (existingBook) {
+        const normStr = (v) => (v === null || v === undefined || String(v).trim() === 'NA' ? '' : String(v).trim());
         const fields = ['title', 'subtitle', 'genre', 'subGenre', 'synopsis', 'purpose', 'language', 'isbn', 'publisher', 'publicationDate', 'edition', 'format', 'printFormat'];
         for (let f of fields) {
-          if ((b[f] || '') !== (existingBook[f] || '')) isEdited = true;
+          if (normStr(b[f]) !== normStr(existingBook[f])) isEdited = true;
         }
-        if ((parseInt(b.pages) || null) !== existingBook.pages) isEdited = true;
-        if ((parseFloat(b.mrp) || 0) !== existingBook.mrp) isEdited = true;
-        if ((parseInt(b.stock) || 0) !== existingBook.stock) isEdited = true;
+        if ((parseInt(b.pages) || null) !== (existingBook.pages || null)) isEdited = true;
+        if ((parseFloat(b.mrp) || 0) !== (existingBook.mrp || 0)) isEdited = true;
+        if ((parseInt(b.stock) || 0) !== (existingBook.stock || 0)) isEdited = true;
         if (covers[i] || (i === 0 && covers[0])) isEdited = true;
         if (backCovers[i] || (i === 0 && backCovers[0])) isEdited = true;
       }
@@ -1318,7 +1321,8 @@ router.get('/api/admin/authors', verifyToken, isAdmin, async (req, res) => {
               id: true,
               title: true,
               genre: true,
-              mrp: true
+              mrp: true,
+              status: true
             }
           },
           _count: {
