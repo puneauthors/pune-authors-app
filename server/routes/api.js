@@ -67,12 +67,24 @@ const notifyAdminsEmail = async (subject, heading, htmlBody) => {
     .catch(e => console.error('Failed to send admin intimation email:', e));
 };
 
+const getJoiningFeePerTitle = async () => {
+  try {
+    const setting = await prisma.systemSetting.findUnique({ where: { key: 'joining_fee_per_title' } });
+    const parsed = setting?.value ? parseInt(setting.value, 10) : NaN;
+    return !isNaN(parsed) && parsed >= 0 ? parsed : 3000;
+  } catch (e) {
+    return 3000;
+  }
+};
+
 const sendAuthorProfileApprovedPaymentEmail = async (author) => {
   if (!author?.email || typeof sendNotificationEmail !== 'function' || typeof emailWrap !== 'function') return;
   const upiId = 'info@puneauthorsassociation.com';
   const { qrUrl, emailOptions } = getPaymentQrAttachment();
   const titleCount = Math.max(1, Array.isArray(author.books) ? author.books.length : (author.titleCount || 1));
-  const totalFee = 3000 * titleCount;
+  const feePerTitle = await getJoiningFeePerTitle();
+  const formattedPerTitle = feePerTitle.toLocaleString('en-IN');
+  const totalFee = feePerTitle * titleCount;
   const formattedFee = totalFee.toLocaleString('en-IN');
   const body = `
     <div style="font-size: 15px; color: #222; line-height: 1.6;">
@@ -83,7 +95,7 @@ const sendAuthorProfileApprovedPaymentEmail = async (author) => {
           <span style="font-size: 13px; font-weight: bold; color: #92400e; text-transform: uppercase; letter-spacing: 0.5px;">One-Time Joining Fee: </span>
           <span style="font-size: 20px; font-weight: 800; color: #b45309;">₹${formattedFee}</span>
         </div>
-        <p style="margin: 0 0 12px; font-size: 13px; color: #78350f;">Calculated at <strong>₹3,000 per title</strong> (${titleCount} submitted title${titleCount > 1 ? 's' : ''} × ₹3,000).</p>
+        <p style="margin: 0 0 12px; font-size: 13px; color: #78350f;">Calculated at <strong>₹${formattedPerTitle} per title</strong> (${titleCount} submitted title${titleCount > 1 ? 's' : ''} × ₹${formattedPerTitle}).</p>
         <div style="background: #ffffff; border: 1px solid #fef08a; border-radius: 8px; padding: 14px; text-align: center;">
           <p style="margin: 0 0 10px; font-size: 12px; font-weight: bold; color: #1e293b; text-transform: uppercase;">Scan QR to Pay via Any UPI App (GPay / PhonePe / Paytm):</p>
           <img src="${qrUrl}" alt="UPI QR Code" style="width: 150px; height: 150px; display: inline-block; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px; background: #fff;" />
@@ -113,7 +125,7 @@ const sendAuthorProfileApprovedPaymentEmail = async (author) => {
     `Author Profile Approved (Awaiting Payment): ${author.name}`,
     'Author Profile Approved — Awaiting Payment',
     `<p>Author profile for <strong>${author.name}</strong> (${author.email}) has been approved.</p>
-     <p>They have been intimated via email to pay the one-time joining fee of <strong>₹${formattedFee}</strong> (${titleCount} title${titleCount > 1 ? 's' : ''} × ₹3,000).</p>`
+     <p>They have been intimated via email to pay the one-time joining fee of <strong>₹${formattedFee}</strong> (${titleCount} title${titleCount > 1 ? 's' : ''} × ₹${formattedPerTitle}).</p>`
   );
 };
 
@@ -460,13 +472,16 @@ router.get('/api/public-stats', async (req, res) => {
             'landing_featured_categories',
             'author_hero_title', 'author_hero_highlight', 'author_hero_subtitle',
             'organizer_hero_title', 'organizer_hero_highlight', 'organizer_hero_subtitle',
-            'about_page_image', 'invite_author_banner_image'
+            'about_page_image', 'invite_author_banner_image', 'joining_fee_per_title'
           ]
         }
       }
     });
     const settingsMap = {};
     rawSettings.forEach(s => settingsMap[s.key] = s.value);
+
+    const parsedJoiningFee = settingsMap['joining_fee_per_title'] ? parseInt(settingsMap['joining_fee_per_title'], 10) : NaN;
+    const joiningFeePerTitle = !isNaN(parsedJoiningFee) && parsedJoiningFee >= 0 ? parsedJoiningFee : 3000;
 
     const stats = {
       authors: settingsMap['manualAuthorsCount'] ? parseInt(settingsMap['manualAuthorsCount']) : authors,
@@ -476,6 +491,7 @@ router.get('/api/public-stats', async (req, res) => {
       fairs: fairs,
       airportLibraries: libraries,
       totalDonatedBooks: settingsMap['manualDonatedBooksCount'] ? parseInt(settingsMap['manualDonatedBooksCount']) : totalDonatedBooks,
+      joiningFeePerTitle,
       landingConfig: {
         heroTitle: settingsMap['landing_hero_title'] || "Helping indie authors publish, promote and sell.",
         heroHighlight: settingsMap['landing_hero_highlight'] || "authors",
@@ -785,12 +801,14 @@ router.post('/api/authors/register', upload.any(), async (req, res) => {
 
     if (typeof sendNotificationEmail === 'function' && typeof emailWrap === 'function') {
       const regTitlesCount = Math.max(1, booksArray.length);
-      const regTotalFee = (3000 * regTitlesCount).toLocaleString('en-IN');
+      const feePerTitle = await getJoiningFeePerTitle();
+      const formattedPerTitle = feePerTitle.toLocaleString('en-IN');
+      const regTotalFee = (feePerTitle * regTitlesCount).toLocaleString('en-IN');
       const emailContent = `
         <p>Dear ${author.name},</p>
         <p>Thank you for registering with the Pune Authors' Association.</p>
         <p>Your profile and book details have been received and are currently under editorial review (5–7 working days).</p>
-        <p><strong>No payment is required right now.</strong> Once your profile is approved, you will receive an email with the payment QR code to complete the one-time joining fee of <strong>₹${regTotalFee}</strong> (₹3,000 per title × ${regTitlesCount} title${regTitlesCount > 1 ? 's' : ''}) and activate your membership.</p>
+        <p><strong>No payment is required right now.</strong> Once your profile is approved, you will receive an email with the payment QR code to complete the one-time joining fee of <strong>₹${regTotalFee}</strong> (₹${formattedPerTitle} per title × ${regTitlesCount} title${regTitlesCount > 1 ? 's' : ''}) and activate your membership.</p>
       `;
       sendNotificationEmail(author.email, "Application Received - PAA", emailWrap("Application Received", emailContent));
 
@@ -1928,7 +1946,8 @@ router.post('/api/author/registration/pay', verifyToken, upload.single('paymentS
 
     const paymentScreenshot = `/uploads/${req.file.filename}`;
     const titleCount = Math.max(1, author.books?.length || 1);
-    const totalFee = 3000 * titleCount;
+    const feePerTitle = await getJoiningFeePerTitle();
+    const totalFee = feePerTitle * titleCount;
     let extraData = author.extraData || {};
     if (typeof extraData === 'string') {
       try { extraData = JSON.parse(extraData); } catch (e) { extraData = {}; }
@@ -1965,7 +1984,7 @@ router.post('/api/author/registration/pay', verifyToken, upload.single('paymentS
     notifyAdminsEmail(
       `Author Membership Payment Submitted: ${author.name}`,
       'Author Payment Verification Needed',
-      `<p>Author <strong>${author.name}</strong> (${author.email}) has submitted their ₹${totalFee.toLocaleString('en-IN')} joining fee payment (₹3,000 × ${titleCount} title${titleCount > 1 ? 's' : ''}).</p>
+      `<p>Author <strong>${author.name}</strong> (${author.email}) has submitted their ₹${totalFee.toLocaleString('en-IN')} joining fee payment (₹${feePerTitle.toLocaleString('en-IN')} × ${titleCount} title${titleCount > 1 ? 's' : ''}).</p>
        <p><strong>Transaction ID:</strong> ${transactionId}</p>
        <p>Please log in to the Admin Dashboard to verify the payment screenshot and activate their account.</p>`
     );
@@ -2037,7 +2056,8 @@ router.post('/api/admin/authors/:id/reject-payment', verifyToken, isAdmin, async
 
     const reason = (req.body?.reason && String(req.body.reason).trim()) || 'We could not verify your payment screenshot or Transaction ID.';
     const titleCount = Math.max(1, author.books?.length || 1);
-    const totalFeeFormatted = (3000 * titleCount).toLocaleString('en-IN');
+    const feePerTitle = await getJoiningFeePerTitle();
+    const totalFeeFormatted = (feePerTitle * titleCount).toLocaleString('en-IN');
     let extraData = author.extraData || {};
     if (typeof extraData === 'string') {
       try { extraData = JSON.parse(extraData); } catch (e) { extraData = {}; }
@@ -2063,7 +2083,7 @@ router.post('/api/admin/authors/:id/reject-payment', verifyToken, isAdmin, async
         <p style="padding: 10px; background-color: #fef2f2; border-left: 4px solid #ef4444; color: #b91c1c;">
           <strong>Reason:</strong> ${reason}
         </p>
-        <p>Please log in to your Author Dashboard to pay <strong>₹${totalFeeFormatted}</strong> (₹3,000 per title × ${titleCount} title${titleCount > 1 ? 's' : ''}) and upload a clear payment screenshot and valid Transaction ID / UTR.</p>
+        <p>Please log in to your Author Dashboard to pay <strong>₹${totalFeeFormatted}</strong> (₹${feePerTitle.toLocaleString('en-IN')} per title × ${titleCount} title${titleCount > 1 ? 's' : ''}) and upload a clear payment screenshot and valid Transaction ID / UTR.</p>
         <div style="text-align: center; margin: 16px 0;">
           <img src="${qrUrl}" alt="UPI QR Code" style="width: 140px; height: 140px; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px;" />
         </div>
@@ -3405,7 +3425,8 @@ router.get('/api/author/dashboard-data', verifyToken, async (req, res) => {
       console.error('Failed to compute scatter data', err);
     }
 
-    const result = { authorProfile, authorOrders, dynamicFields, eventInvites, listedBooks, posOrders, notifications, activeDonations, totalWebAndBulkSales, totalWebSales, totalBulkSales, availableEvents, authorScatterData };
+    const joiningFeePerTitle = await getJoiningFeePerTitle();
+    const result = { authorProfile, authorOrders, dynamicFields, eventInvites, listedBooks, posOrders, notifications, activeDonations, totalWebAndBulkSales, totalWebSales, totalBulkSales, availableEvents, authorScatterData, joiningFeePerTitle };
     setCache(cacheKey, result, 20 * 1000); // 20s cache for dashboard
     res.json(result);
   } catch (err) {

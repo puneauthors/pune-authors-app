@@ -267,6 +267,7 @@ const SettingsTabComponent = ({
     organizer_hero_subtitle: "",
     about_page_image: "",
     invite_author_banner_image: "",
+    joining_fee_per_title: "3000",
   });
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState<string | null>(null);
@@ -402,6 +403,27 @@ const SettingsTabComponent = ({
                 placeholder="Leave blank for dynamic count"
                 className="w-full border border-paa-navy/20 bg-gray-50 rounded-lg p-3 text-sm outline-none focus:border-paa-navy focus:bg-white transition-colors"
               />
+            </div>
+            <div className="pt-4 border-t border-paa-navy/10">
+              <label className="block text-xs font-bold tracking-widest uppercase text-paa-navy mb-2">
+                Author Group Joining Fee (₹ per title)
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={settings.joining_fee_per_title ?? "3000"}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    joining_fee_per_title: e.target.value,
+                  })
+                }
+                placeholder="Default: 3000"
+                className="w-full border border-paa-navy/20 bg-gray-50 rounded-lg p-3 text-sm outline-none focus:border-paa-navy focus:bg-white transition-colors"
+              />
+              <p className="text-[11px] text-paa-gray-text mt-1.5">
+                One-time joining fee charged per book title after profile approval (defaults to ₹3,000 if left blank).
+              </p>
             </div>
           </div>
           <div className="mt-8 flex justify-end">

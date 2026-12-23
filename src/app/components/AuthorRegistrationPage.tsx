@@ -646,6 +646,7 @@ export function AuthorRegistrationPage({ initialData, isReapply = false, onReapp
   };
 
   const topRef = useRef<HTMLDivElement>(null);
+  const [joiningFeePerTitle, setJoiningFeePerTitle] = useState<number>(3000);
 
   // Scroll to top of stepper when changing steps
   useEffect(() => {
@@ -662,6 +663,14 @@ export function AuthorRegistrationPage({ initialData, isReapply = false, onReapp
         setDynamicFields(requiredFields);
       })
       .catch(console.error);
+
+    axios.get(`${import.meta.env.VITE_API_URL || "http://localhost:3001"}/api/public/stats`)
+      .then(res => {
+        if (res.data?.joiningFeePerTitle !== undefined) {
+          setJoiningFeePerTitle(Number(res.data.joiningFeePerTitle));
+        }
+      })
+      .catch(() => {});
       
     if ((isReapply || isAdminEdit || isAuthorEdit) && initialData && !hasInitialized.current) {
        hasInitialized.current = true;
@@ -2214,7 +2223,8 @@ export function AuthorRegistrationPage({ initialData, isReapply = false, onReapp
 
                 {!isAdminEdit && !isAuthorEdit && (() => {
                   const titleCount = Math.max(1, books.length + (form.title ? 1 : 0));
-                  const totalJoiningFee = 3000 * titleCount;
+                  const totalJoiningFee = joiningFeePerTitle * titleCount;
+                  const formattedPerTitle = joiningFeePerTitle.toLocaleString('en-IN');
                   return (
                     <div className="space-y-5">
                       <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-5 sm:p-6 space-y-3">
@@ -2227,7 +2237,7 @@ export function AuthorRegistrationPage({ initialData, isReapply = false, onReapp
                             <strong>Profile Review (Now):</strong> Submit your profile and book details for editorial verification (no payment needed today).
                           </li>
                           <li>
-                            <strong>Fee Payment & Activation (After Approval):</strong> Once approved, you will receive an email and dashboard prompt with the QR code to pay the one-time joining fee of <strong>₹{totalJoiningFee.toLocaleString('en-IN')}</strong> (₹3,000 per title × {titleCount} title{titleCount > 1 ? 's' : ''}).
+                            <strong>Fee Payment & Activation (After Approval):</strong> Once approved, you will receive an email and dashboard prompt with the QR code to pay the one-time joining fee of <strong>₹{totalJoiningFee.toLocaleString('en-IN')}</strong> (₹{formattedPerTitle} per title × {titleCount} title{titleCount > 1 ? 's' : ''}).
                           </li>
                         </ol>
                       </div>
@@ -2263,7 +2273,7 @@ export function AuthorRegistrationPage({ initialData, isReapply = false, onReapp
                       <div className="p-5 bg-amber-50 border border-amber-200 rounded-2xl text-sm text-amber-900">
                         <strong className="block mb-1">No Payment Submitted Yet</strong>
                         {isAdminEdit
-                          ? `Approving this application will approve the author's profile and automatically email them the payment QR code for ₹${(3000 * Math.max(1, books.length + (form.title ? 1 : 0))).toLocaleString('en-IN')} (₹3,000 per title).`
+                          ? `Approving this application will approve the author's profile and automatically email them the payment QR code for ₹${(joiningFeePerTitle * Math.max(1, books.length + (form.title ? 1 : 0))).toLocaleString('en-IN')} (₹${joiningFeePerTitle.toLocaleString('en-IN')} per title).`
                           : "Your joining fee status is handled separately from profile updates."}
                       </div>
                     ) : (
@@ -2748,7 +2758,7 @@ export function AuthorRegistrationPage({ initialData, isReapply = false, onReapp
                Thank you, <strong className="text-paa-navy font-bold">{initialData?.name || form.name || "Author"}</strong>! 
                Your profile application is now under editorial review. An email confirmation has been sent to you.
                <br /><br />
-               <strong className="text-paa-gold">Next Steps:</strong> Our editorial team will review your profile and book details within 5–7 working days. Once approved, you will receive an email with the payment QR code to pay the joining fee (₹3,000 per title) and activate your dashboard.
+               <strong className="text-paa-gold">Next Steps:</strong> Our editorial team will review your profile and book details within 5–7 working days. Once approved, you will receive an email with the payment QR code to pay the joining fee (₹{joiningFeePerTitle.toLocaleString('en-IN')} per title) and activate your dashboard.
             </p>
 
             {/* Receipt */}
@@ -2760,7 +2770,7 @@ export function AuthorRegistrationPage({ initialData, isReapply = false, onReapp
                   { label: "Author Name", value: initialData?.name || form.name || "—" },
                   { label: "Book Title(s)", value: [...books.map(b => b.title), form.title].filter(Boolean).join(", ") || "—" },
                   { label: "Genre", value: Array.from(new Set([...books.map(b => b.genre), form.genre].filter(Boolean))).join(", ") || "—" },
-                  { label: "Joining Fee", value: `₹${(3000 * Math.max(1, books.length + (form.title ? 1 : 0))).toLocaleString('en-IN')} (₹3,000/title, After Approval)` },
+                  { label: "Joining Fee", value: `₹${(joiningFeePerTitle * Math.max(1, books.length + (form.title ? 1 : 0))).toLocaleString('en-IN')} (₹${joiningFeePerTitle.toLocaleString('en-IN')}/title, After Approval)` },
                   { label: "Status", value: "Pending Profile Review", isStatus: true },
                 ].map((item) => (
                   <div key={item.label} className="flex justify-between items-center text-xs pb-2 border-b border-paa-navy/5 last:border-0 last:pb-0">
@@ -2932,7 +2942,7 @@ export function AuthorRegistrationPage({ initialData, isReapply = false, onReapp
               <p className="mb-6">Members may also be removed if they misuse the community or join for purposes unrelated to the association's objectives.</p>
 
               <h4 className="text-paa-navy font-bold uppercase tracking-widest text-xs mb-2 mt-6">15. Joining Fee</h4>
-              <p className="mb-6">The one-time joining fee is ₹3,000 per book title (towards registration and website charges) to ensure seriousness and commitment among members. It is not intended as payment for unlimited services.</p>
+              <p className="mb-6">The one-time joining fee is ₹{joiningFeePerTitle.toLocaleString('en-IN')} per book title (towards registration and website charges) to ensure seriousness and commitment among members. It is not intended as payment for unlimited services.</p>
 
               <h4 className="text-paa-navy font-bold uppercase tracking-widest text-xs mb-2 mt-6">16. Purpose of the Registration Fee</h4>
               <p className="mb-2">The fee helps cover:</p>

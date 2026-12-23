@@ -502,7 +502,9 @@ export function AuthorDashboardPage() {
     const ed = typeof extraData === 'string' ? (() => { try { return JSON.parse(extraData); } catch (e) { return {}; } })() : (extraData || {});
     const isPaymentRejected = status === 'Payment Pending' && ed?.registrationPaymentStatus === 'Rejected';
     const titleCount = Math.max(1, dashboardData?.authorProfile?.books?.length || 1);
-    const totalJoiningFee = 3000 * titleCount;
+    const feePerTitle = dashboardData?.joiningFeePerTitle ?? 3000;
+    const formattedPerTitle = feePerTitle.toLocaleString('en-IN');
+    const totalJoiningFee = feePerTitle * titleCount;
     const formattedJoiningFee = totalJoiningFee.toLocaleString('en-IN');
 
     return (
@@ -527,7 +529,7 @@ export function AuthorDashboardPage() {
                 <div>
                   <h1 className="text-2xl sm:text-3xl font-serif text-paa-navy mb-2">Payment Under Verification</h1>
                   <p className="text-sm text-gray-600 leading-relaxed">
-                    Thank you, <strong>{name}</strong>! We have received your ₹{formattedJoiningFee} joining fee details (₹3,000 × {titleCount} title{titleCount > 1 ? 's' : ''}). Once verified by our team, your account and books will be activated immediately.
+                    Thank you, <strong>{name}</strong>! We have received your ₹{formattedJoiningFee} joining fee details (₹{formattedPerTitle} × {titleCount} title{titleCount > 1 ? 's' : ''}). Once verified by our team, your account and books will be activated immediately.
                   </p>
                 </div>
                 <div className="bg-gray-50 rounded-2xl p-4 border border-gray-200 text-left text-xs space-y-2">
@@ -545,7 +547,7 @@ export function AuthorDashboardPage() {
                 <div className="text-center">
                   <h1 className="text-2xl sm:text-3xl font-serif text-paa-navy mb-2">Complete Membership Payment</h1>
                   <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                    Congratulations, <strong>{name}</strong>! Your profile & book details are approved. Complete the one-time joining fee of <strong>₹{formattedJoiningFee}</strong> (₹3,000 per title × {titleCount} title{titleCount > 1 ? 's' : ''}) to activate your account.
+                    Congratulations, <strong>{name}</strong>! Your profile & book details are approved. Complete the one-time joining fee of <strong>₹{formattedJoiningFee}</strong> (₹{formattedPerTitle} per title × {titleCount} title{titleCount > 1 ? 's' : ''}) to activate your account.
                   </p>
                 </div>
 
@@ -559,7 +561,7 @@ export function AuthorDashboardPage() {
                 <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 flex flex-col items-center text-center">
                   <img src={qrCode} alt="Payment QR" className="w-40 h-40 object-contain rounded-xl border border-amber-200 bg-white p-1.5 shadow-sm mb-2.5" />
                   <p className="text-xs font-bold uppercase tracking-widest text-paa-navy">Scan QR to Pay ₹{formattedJoiningFee}</p>
-                  <p className="text-[11px] text-amber-800 mt-0.5">₹3,000 per title × {titleCount} title{titleCount > 1 ? 's' : ''}</p>
+                  <p className="text-[11px] text-amber-800 mt-0.5">₹{formattedPerTitle} per title × {titleCount} title{titleCount > 1 ? 's' : ''}</p>
                   <p className="text-[11px] text-amber-900 mt-1">UPI ID: <span className="font-mono font-semibold">info@puneauthorsassociation.com</span></p>
                 </div>
 
@@ -1314,7 +1316,8 @@ function OverviewTab({ data, onRefresh, buttonStates, setButtonStates }: { data:
     }
     return acc;
   }, 0);
-  const totalFeesPaid = 3000 + totalEventFees;
+  const joiningFeePerTitle = data.joiningFeePerTitle ?? 3000;
+  const totalFeesPaid = joiningFeePerTitle + totalEventFees;
 
   const actionItems: any[] = [];
 
@@ -7430,7 +7433,8 @@ function AuthorSalesReport({ data, onRefresh }: { data: any, onRefresh: () => vo
   }, 0);
   
   const joinDate = new Date(data.authorProfile?.groupJoiningDate || data.authorProfile?.createdAt || new Date());
-  const platformFeePaid = (joinDate >= startLimit && joinDate <= endLimit) ? 3000 : 0;
+  const joiningFeePerTitle = data.joiningFeePerTitle ?? 3000;
+  const platformFeePaid = (joinDate >= startLimit && joinDate <= endLimit) ? joiningFeePerTitle : 0;
   const totalFeesPaid = platformFeePaid + totalEventFees;
 
   const exportCSV = async () => {
